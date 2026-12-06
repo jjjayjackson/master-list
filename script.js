@@ -8,6 +8,10 @@ const supabase = window.supabase.createClient(
 const LOCAL_STORAGE_KEY = "master-list-content";
 
 const thevariableforwhereIactuallytype = document.getElementById("whereIactuallytype");
+const saveButton = document.getElementById("save");
+const syncStatus = document.getElementById("sync-status");
+
+thevariableforwhereIactuallytype.disabled = true;
 
 // Functions 
 function thisExtendsTheTextBox() {
@@ -23,6 +27,10 @@ function thisExtendsTheTextBox() {
 
   textarea.setSelectionRange(start, end);
   window.scrollTo(scrollX, scrollY);
+}
+
+function setSyncStatus(message) {
+  syncStatus.textContent = message;
 }
 
 function loadFromLocalStorage() {
@@ -101,21 +109,18 @@ async function synchronizeWithSupabase() {
   }
 // If local is good but cloud sucks, upload the local then give back the local. 
 
-  if (localCopy === null && cloudCopy !== null) {
+ if (localCopy === null && cloudCopy !== null) {
 
-      saveToLocalStorage(
-          cloudCopy.content,
-          cloudCopy.updated_at
+    setSyncStatus("Cloud content detected ..."); 
+  
+    saveToLocalStorage(
+      cloudCopy.content,
+      cloudCopy.updated_at
       );
 
       return cloudCopy.content;
 
   }
-
-/* if local is bad, but cloud is good, save the cloud to the localStorage then give back the cloud copy. 
-
-This would be the inverse of the first one. 
-*/
 
   const localTimestamp =
       new Date(localCopy.updatedAt).getTime();
@@ -154,15 +159,35 @@ This would be the inverse of the first one.
 }
 
 async function save(content) {
+  
   const updatedAt = new Date().toISOString();
+  
   saveToLocalStorage(content, updatedAt);
 
   try {
       await uploadToSupabase(content, updatedAt);
 
+      if (thevariableforwhereIactuallytype.value === content) {
+       
+        saveButton.textContent = "Saved";
+        setTimeout(() => {
+          saveButton.textContent = "Save";
+        }, 500);
+        setSyncStatus("");
+      
+      } else {
+        
+        saveButton.textContent = "Save";
+      }
+
   } catch (error) {
+
       console.error(error);
-  }
+
+      saveButton.textContent = "Save";
+      setSyncStatus("Save unsuccessful");
+  
+    }
 }
 
 // Event Listeners & Handlers
@@ -213,53 +238,67 @@ thevariableforwhereIactuallytype.addEventListener("keydown", (event) => {
 
 thevariableforwhereIactuallytype.addEventListener("input", thisExtendsTheTextBox);
 
-function debouncing() {
-  let saveTimer = null;
+thevariableforwhereIactuallytype.addEventListener("input", () => {
+/* Sets the save button's text back to save if the program detects user input while the button is not already set as "Save". */
+  if (saveButton.textContent !== "Save") {
+    saveButton.textContent = "Save";
+  }
+});
 
-  thevariableforwhereIactuallytype.addEventListener("input", () => {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      save(thevariableforwhereIactuallytype.value);
-    }, 200);
-  });
-}
-
-debouncing();
+saveButton.addEventListener("click", () => {
+  save(thevariableforwhereIactuallytype.value);
+});
 
 async function boot() {
 
-  try {
+  // Display local content immediately.
 
-      const content = await synchronizeWithSupabase();
+  const localCopy = loadFromLocalStorage();
 
-      thevariableforwhereIactuallytype.value = content;
+  if (localCopy !== null) {
 
-  } catch (error) {
+    thevariableforwhereIactuallytype.value =
+        localCopy.content;
 
-      console.error(error);
+} else {
 
-      const localCopy = loadFromLocalStorage();
+    thevariableforwhereIactuallytype.value =
+        "";
 
-      if (localCopy !== null) {
-
-        thevariableforwhereIactuallytype.value =
-            localCopy.content;
-    
-      } else {
-    
-        thevariableforwhereIactuallytype.value = "";
-    
-    }
-  }
+}
 
   thisExtendsTheTextBox();
 
-  thevariableforwhereIactuallytype.focus();
+
+  // Wait for synchronization to finish.
+
+  try {
+
+    const content = await synchronizeWithSupabase();
+
+    thevariableforwhereIactuallytype.value = content;
+
+    if (!syncStatus.textContent) {
+      setSyncStatus("Synced");
+    }
+
+  } catch (error) {
+
+    console.error(error);
+    setSyncStatus("Sync unsuccessful");
+
+  } finally {
+
+    // Allow editing after synchronization finishes.
+
+    thevariableforwhereIactuallytype.disabled = false;
+
+    thisExtendsTheTextBox();
+
+    thevariableforwhereIactuallytype.focus();
+
+  }
 
 }
 
 boot();
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js");
-}

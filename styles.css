@@ -27,6 +27,7 @@ body {
 }
 
 .frame {
+  position: relative;
   width: min(680px, 100%);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -53,4 +54,50 @@ textarea {
 
 textarea::selection {
   background: rgba(245, 245, 247, 0.22);
+}
+
+.actions {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  background: var(--background);
+  transform: translate(-50%, 50%);
+}
+
+button {
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: rgba(245, 245, 247, 0.72);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button:hover {
+  color: var(--text);
+}
+
+.sync-status {
+  position: absolute;
+  left: 24px;
+  bottom: 10px;
+  max-width: calc(50% - 56px);
+  color: rgba(245, 245, 247, 0.38);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.sync-status:empty {
+  display: none;
 }
