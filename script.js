@@ -269,27 +269,12 @@ async function boot() {
 
   thisExtendsTheTextBox();
 
-
-  // Wait for synchronization to finish.
-
   try {
-
     const content = await synchronizeWithSupabase();
 
     thevariableforwhereIactuallytype.value = content;
 
-    if (!syncStatus.textContent) {
-      setSyncStatus("Synced");
-    }
-
-  } catch (error) {
-
-    console.error(error);
-    setSyncStatus("Sync unsuccessful");
-
-  } finally {
-
-    // Allow editing after synchronization finishes.
+    setSyncStatus("Synced");
 
     thevariableforwhereIactuallytype.disabled = false;
 
@@ -297,6 +282,11 @@ async function boot() {
 
     thevariableforwhereIactuallytype.focus();
 
+  } catch (error) {
+    
+    console.error(error);
+
+    setSyncStatus("Sync unsuccessful");
   }
 
 }
